@@ -18,8 +18,10 @@ A single Bun + TypeScript process that wraps battle-tested macOS CLI utilities (
 | `screencapture` | Capture screen (fullscreen / region) to file | `screencapture -x` |
 | `ocr_image` | Run Apple Vision OCR on an image file | Swift + `Vision.framework` |
 | `screenshot_ocr` | Capture + OCR in one call (auto-cleanup) | screencapture + Vision |
+| `browser_tabs_list` | List open tabs across Safari / Chrome / Arc | JXA |
+| `mail_search` | Search Mail.app messages by subject | JXA → Mail.app |
 
-More tools (Messages, window/app control) are on the roadmap — see `PLAN.md`.
+More tools (Messages, window/app control, `osascript_run` escape hatch) are on the roadmap — see `PLAN.md`.
 
 ### TCC permissions (Calendar / Reminders)
 

@@ -6,6 +6,8 @@ import { registerShortcutsTools } from "./tools/shortcuts.ts";
 import { registerCalendarTools } from "./tools/calendar.ts";
 import { registerRemindersTools } from "./tools/reminders.ts";
 import { registerScreenCaptureTools } from "./tools/screencapture.ts";
+import { registerBrowserTools } from "./tools/browser.ts";
+import { registerMailTools } from "./tools/mail.ts";
 
 const server = new McpServer(
   {
@@ -27,6 +29,8 @@ registerShortcutsTools(server);
 registerCalendarTools(server);
 registerRemindersTools(server);
 registerScreenCaptureTools(server);
+registerBrowserTools(server);
+registerMailTools(server);
 
 const transport = new StdioServerTransport();
 await server.connect(transport);

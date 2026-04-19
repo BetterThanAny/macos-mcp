@@ -50,8 +50,10 @@ const list = await client.listTools();
 const toolNames = list.tools.map((t) => t.name).sort();
 console.log("  tools:", toolNames);
 const expected = [
+  "browser_tabs_list",
   "calendar_create_event",
   "calendar_list_events",
+  "mail_search",
   "ocr_image",
   "reminders_create",
   "reminders_list",
@@ -108,7 +110,7 @@ async function callWithTimeout(
 }
 
 if (skipAE) {
-  console.log("─── calendar_list_events / reminders_list: SKIPPED (MACOS_MCP_SKIP_AE=1) ───");
+  console.log("─── calendar / reminders / browser_tabs_list / mail_search: SKIPPED (MACOS_MCP_SKIP_AE=1) ───");
 } else {
   console.log("─── calendar_list_events (next 1h, warn-only) ───");
   const calRes = await callWithTimeout(
@@ -151,6 +153,46 @@ if (skipAE) {
       !remRes.isError,
       remRes.content[0]?.text,
       "reminders_list callable",
+    );
+  }
+
+  console.log("─── browser_tabs_list (warn-only) ───");
+  const browserRes = await callWithTimeout(
+    "browser_tabs_list",
+    { browser: "all" },
+    35000,
+  );
+  if ("timedOut" in browserRes) {
+    warnings++;
+    console.log("  warn — browser_tabs_list timed out");
+  } else {
+    const text = browserRes.content[0]?.text ?? "";
+    console.log("  result:", text.split("\n").slice(0, 4).join("\n  "));
+    assertOrPermission(
+      !browserRes.isError,
+      text,
+      "browser_tabs_list callable",
+    );
+  }
+
+  console.log("─── mail_search (warn-only) ───");
+  const mailRes = await callWithTimeout(
+    "mail_search",
+    { query: "macos-mcp-smoke-nonexistent-subject", limit: 1 },
+    50000,
+  );
+  if ("timedOut" in mailRes) {
+    warnings++;
+    console.log(
+      "  warn — mail_search timed out (large mailbox or TCC not granted)",
+    );
+  } else {
+    const text = mailRes.content[0]?.text ?? "";
+    console.log("  result:", text.split("\n").slice(0, 2).join("\n  "));
+    assertOrPermission(
+      !mailRes.isError,
+      text,
+      "mail_search callable",
     );
   }
 }

@@ -19,7 +19,7 @@
 | M2 | 接入 Claude Code + 手动验证 | `/mcp` 列出 `macos`；agent 真正用工具完成一次任务 | ⏳ |
 | M3 | 增加 `calendar_*` 与 `reminders_*`（走 JXA `osascript -l JavaScript`） | smoke test 覆盖，超时有友好错误 | ✅ |
 | M4 | `screencapture` + `ocr_image` + `screenshot_ocr`（Swift Vision framework） | smoke 用 qlmanage fixture 验证 OCR 识别率 | ✅ |
-| M5 | 增加 `osascript_run`（给进阶用户的通用逃生舱） + 安全白名单 | smoke test + 权限拒绝路径覆盖 | ⏳ |
+| M5 | 增加 `browser_tabs_list` + `mail_search`；`osascript_run` 逃生舱（带白名单）延后 | smoke 覆盖 2 个新 tool | 🟡（2/3） |
 | M6 | 打包 `npx macos-mcp` / `brew` formula；发布 npm；README 附 demo gif | `npx macos-mcp` 能直接起 | ⏳ |
 | M7 | GitHub Actions CI（typecheck + smoke test on macOS runner） | PR 上 CI 绿；`MACOS_MCP_SKIP_AE/CAPTURE=1` 跳过 TCC 门槛测试 | ✅ |
 
@@ -41,10 +41,10 @@
 - [x] `ocr_image(path, languages?)` — 基于 macOS Vision framework；`swiftc -O` 编译到 `.cache/ocr`，lazy-rebuild
 - [x] `screenshot_ocr(mode, region?, languages?, keep?)` — 截图 + OCR 一体化，默认清理临时文件
 
-### M5
-- [ ] `osascript_run(script, language?)` — **带白名单**的 AppleScript/JXA 逃生舱
-- [ ] `browser_tabs_list()` — Safari/Chrome 当前标签页
-- [ ] `mail_search(query)` — Mail.app
+### M5 (partial)
+- [x] `browser_tabs_list(browser?)` — Safari / Chrome / Arc；检测 `.running()` 避免 launch；per-browser 独立错误处理
+- [x] `mail_search(query, limit?, account?, mailbox?)` — Mail.app；45 s timeout；默认 INBOX
+- [ ] `osascript_run(script, language?)` — **带白名单**的 AppleScript/JXA 逃生舱（安全设计需先定案）
 
 ## 风险 / 已知问题
 
