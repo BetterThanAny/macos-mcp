@@ -17,6 +17,13 @@ This is an MCP server that bridges macOS CLI utilities to LLM agents. Bun + Type
 - `inputSchema` is a Zod **raw shape** (object of Zod schemas), not a `z.object(...)`.
 - Tool names are `snake_case`, grouped by prefix: `spotlight_*`, `clipboard_*`, `shortcuts_*`, `calendar_*`, ...
 
+### JXA / AppleScript tools
+- Prefer **JXA** (`osascript -l JavaScript`) over AppleScript — JS string interpolation is easier to make safe.
+- Use `runJXA(script, { timeoutMs })` from `src/utils/applescript.ts`. **Always set a timeout** for anything going through Apple Events — `CalendarAgent` cold-start can exceed 60 s.
+- Never concat user input into JXA scripts. Use `jxaLit(value)` to embed strings/numbers/booleans — it goes through `JSON.stringify` which is safe against JS injection.
+- Call `looksLikePermissionError(stderr)` on non-zero exit and append the permission hint (see `calendar.ts` / `reminders.ts` for the pattern).
+- Timeouts kill the `osascript` child via SIGTERM then SIGKILL — server stays responsive even if an agent wedges.
+
 ### Testing
 - After adding/changing a tool, update `test/smoke.ts` and run `bun run test/smoke.ts` — must exit 0.
 - Run `bunx tsc --noEmit` before declaring anything done.

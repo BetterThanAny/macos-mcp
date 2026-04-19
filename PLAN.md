@@ -17,7 +17,7 @@
 | M0 | 项目骨架：Bun + TS + MCP SDK + zod | `bun install && bunx tsc --noEmit` 无报错 | ✅ |
 | M1 | 首批 3 类 tool（Spotlight / Clipboard / Shortcuts，共 5 个 tool） | `bun run test/smoke.ts` 5 个 tool 全绿 | ✅ |
 | M2 | 接入 Claude Code + 手动验证 | `/mcp` 列出 `macos`；agent 真正用工具完成一次任务 | ⏳ |
-| M3 | 增加 `calendar_*`（EventKit 走 `osascript` Calendar）与 `reminders_*` | smoke test 覆盖 | ⏳ |
+| M3 | 增加 `calendar_*` 与 `reminders_*`（走 JXA `osascript -l JavaScript`） | smoke test 覆盖，超时有友好错误 | ✅ |
 | M4 | 增加 `screencapture_*`（区域/窗口/全屏截图 → 返回 file path + 可选 OCR） | smoke test 覆盖 | ⏳ |
 | M5 | 增加 `osascript_run`（给进阶用户的通用逃生舱） + 安全白名单 | smoke test + 权限拒绝路径覆盖 | ⏳ |
 | M6 | 打包 `npx macos-mcp` / `brew` formula；发布 npm；README 附 demo gif | `npx macos-mcp` 能直接起 | ⏳ |
@@ -30,11 +30,11 @@
 - [x] `clipboard_read` / `clipboard_write` — `pbpaste` / `pbcopy`
 - [x] `shortcuts_list` / `shortcuts_run` — `shortcuts` CLI，支持 stdin pipe
 
-### M3
-- [ ] `calendar_list_events(from, to, calendar?)` — `osascript` Calendar.app
-- [ ] `calendar_create_event(title, start, end, calendar?, notes?)`
-- [ ] `reminders_list(listName?)`
-- [ ] `reminders_create(title, listName?, due?)`
+### M3 (done)
+- [x] `calendar_list_events(from?, to?, calendar?, limit?)` — JXA, 45 s timeout, graceful TCC errors
+- [x] `calendar_create_event(title, start, end, calendar, notes?, location?)`
+- [x] `reminders_list(list?, showCompleted?, limit?)` — JXA, 20 s timeout
+- [x] `reminders_create(title, list?, due?, notes?)`
 
 ### M4
 - [ ] `screencapture(mode, output?)` — 全屏/窗口/区域
@@ -47,9 +47,11 @@
 
 ## 风险 / 已知问题
 
-- **权限**：首次调用 Messages/Mail/Calendar 会触发 TCC 权限弹窗。文档要明确写「首次需要授权」。
+- **权限**：首次调用 Messages/Mail/Calendar/Reminders 会触发 TCC 权限弹窗。已在 README 写明。
+- **CalendarAgent 冷启动**：实测 8 个 calendar 时第一次查询 **112 秒**，之后秒级。已在 calendar tool 加 45s timeout，超时返回友好错误，不会 hang MCP client。
+- **Reminders `-609` / Calendar `-1743`**：当 osascript 父进程没有「Automation」TCC 权限时返回。工具已检测并附加指引。
 - **macOS 版本漂移**：`shortcuts` CLI 是 macOS 12+，Live Text / Vision 是 macOS 13+。目标 macOS 14+，老系统不支持就清晰报错。
-- **`osascript` 注入**：给 LLM 的 AppleScript 通道必须做白名单或 sandbox。M5 前**不暴露**任意脚本执行。
+- **`osascript` 注入**：参数通过 `jxaLit()` (`JSON.stringify`) 安全嵌入。给 LLM 的 AppleScript 通道必须做白名单或 sandbox，M5 前**不暴露**任意脚本执行。
 - **性能**：每个 tool call 都 fork 一个子进程。第一版可接受，有性能问题再考虑 persistent `osascript` worker。
 
 ## 已安装工具

@@ -13,8 +13,21 @@ A single Bun + TypeScript process that wraps battle-tested macOS CLI utilities (
 | `clipboard_write` | Replace clipboard text | `pbcopy` |
 | `shortcuts_list` | List installed user Shortcuts | `shortcuts list` |
 | `shortcuts_run` | Run a named Shortcut with stdin input | `shortcuts run` |
+| `calendar_list_events` | List events in a time window | JXA → Calendar.app |
+| `calendar_create_event` | Create an event in a named calendar | JXA → Calendar.app |
+| `reminders_list` | List reminders (incomplete by default) | JXA → Reminders.app |
+| `reminders_create` | Create a reminder with optional due date | JXA → Reminders.app |
 
-More tools (Calendar, Reminders, Messages, screencapture, window/app control, Live Text OCR) are on the roadmap — see `PLAN.md`.
+More tools (Messages, screencapture, window/app control, Live Text OCR) are on the roadmap — see `PLAN.md`.
+
+### TCC permissions (Calendar / Reminders)
+
+Calendar and Reminders tools go through Apple Events (`osascript -l JavaScript`) and require the **process that launches this MCP server** (Terminal, iTerm, Claude Code, Cursor, etc.) to have **Automation** permission for those apps. On first call you'll either:
+
+- see a permission prompt — click **OK**, or
+- get a `-1743` / `-609` "not allowed" error — grant access in **System Settings → Privacy & Security → Automation → [your terminal / Claude Code] → toggle Calendar / Reminders on**, then retry.
+
+Cold-starting `CalendarAgent` can take **tens of seconds to 2+ minutes** on Macs with many calendars. Subsequent calls are fast. Tool calls have built-in timeouts (45 s for Calendar, 20 s for Reminders) so the server never hangs a client.
 
 ## Requirements
 
