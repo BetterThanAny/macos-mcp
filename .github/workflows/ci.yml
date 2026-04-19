@@ -26,5 +26,8 @@ jobs:
       - name: Typecheck
         run: bunx tsc --noEmit
 
+      - name: Report outdated dependencies (non-blocking)
+        run: bun outdated || true
+
       - name: Smoke test
         run: bun run test/smoke.ts

@@ -236,6 +236,48 @@ if (existsSync(fixturePath)) {
   console.log("  warn — qlmanage failed to generate fixture; skipping OCR assertion");
 }
 
+console.log("─── screencapture output safety (regression) ───");
+const unsafeRes = (await client.callTool({
+  name: "screencapture",
+  arguments: {
+    mode: "fullscreen",
+    output: `${process.env.HOME}/Documents/macos-mcp-should-never-land-here.png`,
+  },
+})) as ToolCall;
+assert(unsafeRes.isError === true, "screencapture rejects output outside /tmp");
+assert(
+  /Refusing to write|restricted/i.test(unsafeRes.content[0]?.text ?? ""),
+  "rejection message mentions restriction",
+);
+const overwritePath = "/tmp/macos-mcp-smoke-overwrite-fixture.png";
+await rm(overwritePath, { force: true });
+await $`printf %s dummy > ${overwritePath}`.quiet().nothrow();
+const overwriteRes = (await client.callTool({
+  name: "screencapture",
+  arguments: { mode: "fullscreen", output: overwritePath },
+})) as ToolCall;
+assert(overwriteRes.isError === true, "screencapture refuses to overwrite existing files");
+assert(
+  /overwrite/i.test(overwriteRes.content[0]?.text ?? ""),
+  "rejection message mentions overwrite",
+);
+await rm(overwritePath, { force: true });
+
+console.log("─── ocr_image size limit (regression) ───");
+const bigPath = "/tmp/macos-mcp-smoke-big.png";
+await rm(bigPath, { force: true });
+await $`dd if=/dev/zero of=${bigPath} bs=1m count=55`.quiet().nothrow();
+const bigRes = (await client.callTool({
+  name: "ocr_image",
+  arguments: { path: bigPath },
+})) as ToolCall;
+assert(bigRes.isError === true, "ocr_image rejects > 50 MB files");
+assert(
+  /too large/i.test(bigRes.content[0]?.text ?? ""),
+  "rejection message mentions size limit",
+);
+await rm(bigPath, { force: true });
+
 if (skipCapture) {
   console.log("─── screencapture: SKIPPED (MACOS_MCP_SKIP_CAPTURE=1) ───");
 } else {
