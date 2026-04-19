@@ -1,7 +1,7 @@
 {
   "name": "macos-mcp",
   "version": "0.1.0",
-  "description": "MCP server exposing native macOS capabilities (Spotlight, Clipboard, Shortcuts) to LLM agents",
+  "description": "MCP server exposing native macOS capabilities (Spotlight, Shortcuts, Calendar, Reminders) to LLM agents",
   "module": "src/index.ts",
   "type": "module",
   "private": true,

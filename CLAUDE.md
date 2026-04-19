@@ -10,12 +10,12 @@ This is an MCP server that bridges macOS CLI utilities to LLM agents. Bun + Type
 - **Shell via `Bun.$`.** Always parameter-interpolate user input (`$\`cmd ${arg}\``) — never string-concatenate. Interpolation is safe against shell injection.
 - **Never let the shell throw.** Wrap every shell call in `runShell($\`...\`)` from `src/utils/exec.ts` — it sets `.quiet().nothrow()` and normalises the result.
 - **Tool results**: use `textContent(...)` for success and `errorContent(...)` for errors. Both live in `src/utils/exec.ts`.
-- **Destructive tools** (anything that modifies clipboard, filesystem, Calendar, Shortcuts, Messages) MUST set `annotations: { destructiveHint: true }` in `registerTool`.
+- **Destructive tools** (anything that modifies filesystem, Calendar, Reminders, Shortcuts, Messages) MUST set `annotations: { destructiveHint: true }` in `registerTool`.
 
 ### API
 - Use `server.registerTool(name, config, cb)` — **not** the deprecated `server.tool(...)`.
 - `inputSchema` is a Zod **raw shape** (object of Zod schemas), not a `z.object(...)`.
-- Tool names are `snake_case`, grouped by prefix: `spotlight_*`, `clipboard_*`, `shortcuts_*`, `calendar_*`, ...
+- Tool names are `snake_case`, grouped by prefix: `spotlight_*`, `shortcuts_*`, `calendar_*`, `reminders_*`, ...
 
 ### JXA / AppleScript tools
 - Prefer **JXA** (`osascript -l JavaScript`) over AppleScript — JS string interpolation is easier to make safe.

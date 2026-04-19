@@ -2,7 +2,7 @@
 
 ## 目标
 
-做一个暴露 **macOS 原生能力**给 LLM agent 的 MCP server。技术栈 Bun + TypeScript + `@modelcontextprotocol/sdk`，底层全部走系统 CLI（`mdfind`、`pbpaste`/`pbcopy`、`shortcuts`、`osascript`、`screencapture`），**不写 Swift、不需要 Xcode**。
+做一个暴露 **macOS 原生能力**给 LLM agent 的 MCP server。技术栈 Bun + TypeScript + `@modelcontextprotocol/sdk`，底层全部走系统 CLI（`mdfind`、`shortcuts`、`osascript`、`screencapture`），**不写 Swift、不需要 Xcode**。
 
 ### 为什么这个项目
 
@@ -15,7 +15,7 @@
 | M# | 内容 | 验收命令 | 状态 |
 |----|------|----------|------|
 | M0 | 项目骨架：Bun + TS + MCP SDK + zod | `bun install && bunx tsc --noEmit` 无报错 | ✅ |
-| M1 | 首批 3 类 tool（Spotlight / Clipboard / Shortcuts，共 5 个 tool） | `bun run test/smoke.ts` 5 个 tool 全绿 | ✅ |
+| M1 | 首批 2 类 tool（Spotlight / Shortcuts，共 3 个 tool） | `bun run test/smoke.ts` 全绿 | ✅ |
 | M2 | 接入 Claude Code + 手动验证 | `/mcp` 列出 `macos`；agent 真正用工具完成一次任务 | ⏳ |
 | M3 | 增加 `calendar_*` 与 `reminders_*`（走 JXA `osascript -l JavaScript`） | smoke test 覆盖，超时有友好错误 | ✅ |
 | M4 | 增加 `screencapture_*`（区域/窗口/全屏截图 → 返回 file path + 可选 OCR） | smoke test 覆盖 | ⏳ |
@@ -27,8 +27,8 @@
 
 ### M1（已完成）
 - [x] `spotlight_search` — `mdfind`，支持 free-text、`-onlyin`、literal metadata query
-- [x] `clipboard_read` / `clipboard_write` — `pbpaste` / `pbcopy`
 - [x] `shortcuts_list` / `shortcuts_run` — `shortcuts` CLI，支持 stdin pipe
+- [~] ~~`clipboard_read` / `clipboard_write`~~ — **removed** 2026-04-19（用户已有更好的剪贴板方案）
 
 ### M3 (done)
 - [x] `calendar_list_events(from?, to?, calendar?, limit?)` — JXA, 45 s timeout, graceful TCC errors
@@ -69,7 +69,6 @@
 | 场景 | smoke test 覆盖 | 手动验证 |
 |------|-----------------|----------|
 | `tools/list` 返回全部 tool | ✅ | — |
-| Clipboard 读写 round-trip | ✅ | — |
 | Spotlight 搜系统 app | ✅ | — |
 | Shortcuts 列出用户 shortcuts | ✅ | — |
 | Shortcuts 运行带 stdin 的 shortcut | ⏳ | ⏳（需要一个 test shortcut） |
@@ -81,4 +80,4 @@
 - [MCP 规范](https://modelcontextprotocol.io/specification)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [best-of-mcp-servers](https://github.com/tolkonepiu/best-of-mcp-servers)
-- `man mdfind`、`man pbpaste`、`shortcuts --help`
+- `man mdfind`、`shortcuts --help`、`osascript(1)`

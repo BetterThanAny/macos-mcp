@@ -2,15 +2,13 @@
 
 Expose native macOS capabilities to LLM agents via the [Model Context Protocol](https://modelcontextprotocol.io).
 
-A single Bun + TypeScript process that wraps battle-tested macOS CLI utilities (`mdfind`, `pbpaste`, `pbcopy`, `shortcuts`) and serves them as MCP tools over stdio. No Xcode, no entitlements dance, no native compilation.
+A single Bun + TypeScript process that wraps battle-tested macOS CLI utilities (`mdfind`, `shortcuts`, `osascript`) and serves them as MCP tools over stdio. No Xcode, no entitlements dance, no native compilation.
 
 ## Tools
 
 | Tool | What it does | Backed by |
 |------|--------------|-----------|
 | `spotlight_search` | Search files & metadata via Spotlight | `mdfind` |
-| `clipboard_read` | Read clipboard text | `pbpaste` |
-| `clipboard_write` | Replace clipboard text | `pbcopy` |
 | `shortcuts_list` | List installed user Shortcuts | `shortcuts list` |
 | `shortcuts_run` | Run a named Shortcut with stdin input | `shortcuts run` |
 | `calendar_list_events` | List events in a time window | JXA → Calendar.app |
@@ -69,7 +67,7 @@ Any MCP client that speaks stdio transport works the same way — point it at `b
 bun run test/smoke.ts
 ```
 
-Spawns the server as a subprocess, lists tools, and round-trips the clipboard, Spotlight, and Shortcuts tools. Exits non-zero on any failure.
+Spawns the server as a subprocess, lists tools, and exercises Spotlight, Shortcuts, Calendar, and Reminders. Exits non-zero on any hard failure (TCC-permission gaps surface as warnings).
 
 ## Interactive inspection
 
@@ -91,7 +89,7 @@ bun run typecheck    # strict TS typecheck
 - **stdio-only.** No HTTP/SSE server, no auth, no ports. Clients spawn the process directly.
 - **Shell via `Bun.$`.** All shell arguments are parameter-interpolated, so no shell injection on user-supplied strings.
 - **No-throw shell.** Every command runs under `.quiet().nothrow()` so non-zero exits become tool errors instead of crashing the server.
-- **`destructiveHint`** is set on `clipboard_write` and `shortcuts_run` so MCP clients can surface appropriate confirmation UI.
+- **`destructiveHint`** is set on `shortcuts_run`, `calendar_create_event`, and `reminders_create` so MCP clients can surface appropriate confirmation UI.
 
 ## License
 

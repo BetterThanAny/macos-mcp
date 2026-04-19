@@ -46,8 +46,6 @@ console.log("  tools:", toolNames);
 const expected = [
   "calendar_create_event",
   "calendar_list_events",
-  "clipboard_read",
-  "clipboard_write",
   "reminders_create",
   "reminders_list",
   "shortcuts_list",
@@ -58,22 +56,10 @@ assert(
   expected.every((n) => toolNames.includes(n)),
   `all ${expected.length} tools registered`,
 );
-
-console.log("─── clipboard_write + clipboard_read round-trip ───");
-const token = `macos-mcp-smoke-${Date.now()}`;
-const writeRes = (await client.callTool({
-  name: "clipboard_write",
-  arguments: { text: token },
-})) as ToolCall;
-console.log("  write:", writeRes.content[0]?.text);
-assert(!writeRes.isError, "clipboard_write not an error");
-
-const readRes = (await client.callTool({
-  name: "clipboard_read",
-  arguments: {},
-})) as ToolCall;
-console.log("  read :", readRes.content[0]?.text);
-assert(readRes.content[0]?.text === token, "clipboard round-trip matches");
+assert(
+  !toolNames.some((n) => n.startsWith("clipboard_")),
+  "no clipboard tools registered",
+);
 
 console.log("─── spotlight_search ───");
 const spotlightRes = (await client.callTool({
