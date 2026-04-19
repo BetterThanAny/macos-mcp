@@ -4,7 +4,16 @@
   "description": "MCP server exposing native macOS capabilities (Spotlight, Shortcuts, Calendar, Reminders, screencapture, Vision OCR, browser tabs, Mail) to LLM agents",
   "module": "src/index.ts",
   "type": "module",
-  "private": true,
+  "license": "MIT",
+  "author": "BetterThanAny",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BetterThanAny/macos-mcp.git"
+  },
+  "homepage": "https://github.com/BetterThanAny/macos-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/BetterThanAny/macos-mcp/issues"
+  },
   "bin": {
     "macos-mcp": "./src/index.ts"
   },

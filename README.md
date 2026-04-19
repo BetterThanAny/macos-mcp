@@ -54,8 +54,8 @@ Download the binary **and its `.sha256` checksum** from GitHub Releases, verify,
 
 ```sh
 # Download both artifacts
-curl -L -o macos-mcp       https://github.com/<owner>/macos-mcp/releases/latest/download/macos-mcp
-curl -L -o macos-mcp.sha256 https://github.com/<owner>/macos-mcp/releases/latest/download/macos-mcp.sha256
+curl -L -o macos-mcp       https://github.com/BetterThanAny/macos-mcp/releases/latest/download/macos-mcp
+curl -L -o macos-mcp.sha256 https://github.com/BetterThanAny/macos-mcp/releases/latest/download/macos-mcp.sha256
 
 # Verify the checksum — must print "macos-mcp: OK"
 shasum -a 256 -c macos-mcp.sha256
@@ -72,7 +72,7 @@ The binary is ~62 MB (Bun runtime + TS + inlined Swift OCR source). No Bun insta
 ### B. From source via Bun
 
 ```sh
-git clone https://github.com/<owner>/macos-mcp
+git clone https://github.com/BetterThanAny/macos-mcp
 cd macos-mcp
 bun install
 bun run src/index.ts    # stdio MCP server
