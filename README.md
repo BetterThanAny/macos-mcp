@@ -15,8 +15,11 @@ A single Bun + TypeScript process that wraps battle-tested macOS CLI utilities (
 | `calendar_create_event` | Create an event in a named calendar | JXA → Calendar.app |
 | `reminders_list` | List reminders (incomplete by default) | JXA → Reminders.app |
 | `reminders_create` | Create a reminder with optional due date | JXA → Reminders.app |
+| `screencapture` | Capture screen (fullscreen / region) to file | `screencapture -x` |
+| `ocr_image` | Run Apple Vision OCR on an image file | Swift + `Vision.framework` |
+| `screenshot_ocr` | Capture + OCR in one call (auto-cleanup) | screencapture + Vision |
 
-More tools (Messages, screencapture, window/app control, Live Text OCR) are on the roadmap — see `PLAN.md`.
+More tools (Messages, window/app control) are on the roadmap — see `PLAN.md`.
 
 ### TCC permissions (Calendar / Reminders)
 
@@ -26,6 +29,14 @@ Calendar and Reminders tools go through Apple Events (`osascript -l JavaScript`)
 - get a `-1743` / `-609` "not allowed" error — grant access in **System Settings → Privacy & Security → Automation → [your terminal / Claude Code] → toggle Calendar / Reminders on**, then retry.
 
 Cold-starting `CalendarAgent` can take **tens of seconds to 2+ minutes** on Macs with many calendars. Subsequent calls are fast. Tool calls have built-in timeouts (45 s for Calendar, 20 s for Reminders) so the server never hangs a client.
+
+### Screen Recording permission (screencapture / screenshot_ocr)
+
+`screencapture` needs **Screen Recording** access for the launching process. Without it, captures silently return a blank/wallpaper-only image (no error). Grant it in **System Settings → Privacy & Security → Screen Recording → [your terminal / Claude Code]**.
+
+### Swift helper (OCR)
+
+The OCR tool is backed by a small Swift program (`src/resources/ocr.swift`) that wraps `VNRecognizeTextRequest`. On first call the MCP server compiles it to `.cache/ocr` with `swiftc -O` (~4 s), then reuses the binary (~2 s per OCR). `.cache/` is git-ignored. This keeps the whole project buildable with just the Command Line Tools — no Xcode project, no build system.
 
 ## Requirements
 

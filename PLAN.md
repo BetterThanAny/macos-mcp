@@ -18,7 +18,7 @@
 | M1 | 首批 2 类 tool（Spotlight / Shortcuts，共 3 个 tool） | `bun run test/smoke.ts` 全绿 | ✅ |
 | M2 | 接入 Claude Code + 手动验证 | `/mcp` 列出 `macos`；agent 真正用工具完成一次任务 | ⏳ |
 | M3 | 增加 `calendar_*` 与 `reminders_*`（走 JXA `osascript -l JavaScript`） | smoke test 覆盖，超时有友好错误 | ✅ |
-| M4 | 增加 `screencapture_*`（区域/窗口/全屏截图 → 返回 file path + 可选 OCR） | smoke test 覆盖 | ⏳ |
+| M4 | `screencapture` + `ocr_image` + `screenshot_ocr`（Swift Vision framework） | smoke 用 qlmanage fixture 验证 OCR 识别率 | ✅ |
 | M5 | 增加 `osascript_run`（给进阶用户的通用逃生舱） + 安全白名单 | smoke test + 权限拒绝路径覆盖 | ⏳ |
 | M6 | 打包 `npx macos-mcp` / `brew` formula；发布 npm；README 附 demo gif | `npx macos-mcp` 能直接起 | ⏳ |
 | M7 | GitHub Actions CI（typecheck + smoke test on macOS runner） | PR 上 CI 绿 | ⏳ |
@@ -36,9 +36,10 @@
 - [x] `reminders_list(list?, showCompleted?, limit?)` — JXA, 20 s timeout
 - [x] `reminders_create(title, list?, due?, notes?)`
 
-### M4
-- [ ] `screencapture(mode, output?)` — 全屏/窗口/区域
-- [ ] `ocr_image(path)` — 基于 macOS Vision framework（通过 `shortcuts` 的「从图像中提取文本」action，或写一段 `swift -e` 内联脚本）
+### M4 (done)
+- [x] `screencapture(mode, region?, output?, format?)` — `-x` 非交互静音截屏，支持 png/jpg/tiff
+- [x] `ocr_image(path, languages?)` — 基于 macOS Vision framework；`swiftc -O` 编译到 `.cache/ocr`，lazy-rebuild
+- [x] `screenshot_ocr(mode, region?, languages?, keep?)` — 截图 + OCR 一体化，默认清理临时文件
 
 ### M5
 - [ ] `osascript_run(script, language?)` — **带白名单**的 AppleScript/JXA 逃生舱
@@ -48,8 +49,10 @@
 ## 风险 / 已知问题
 
 - **权限**：首次调用 Messages/Mail/Calendar/Reminders 会触发 TCC 权限弹窗。已在 README 写明。
+- **Screen Recording TCC**：未授权时 `screencapture` 仍会 exit 0 并产生「看起来正常」的文件，只是内容只有壁纸 + 菜单栏（没窗口）。OCR 会出空或只有菜单栏文字。工具 description 里已提示。
 - **CalendarAgent 冷启动**：实测 8 个 calendar 时第一次查询 **112 秒**，之后秒级。已在 calendar tool 加 45s timeout，超时返回友好错误，不会 hang MCP client。
 - **Reminders `-609` / Calendar `-1743`**：当 osascript 父进程没有「Automation」TCC 权限时返回。工具已检测并附加指引。
+- **OCR 首次编译**：`swiftc -O` 冷编译约 3.9 秒。cached binary 跑一张 1080p 图约 2 秒。`.cache/` git-ignore。
 - **macOS 版本漂移**：`shortcuts` CLI 是 macOS 12+，Live Text / Vision 是 macOS 13+。目标 macOS 14+，老系统不支持就清晰报错。
 - **`osascript` 注入**：参数通过 `jxaLit()` (`JSON.stringify`) 安全嵌入。给 LLM 的 AppleScript 通道必须做白名单或 sandbox，M5 前**不暴露**任意脚本执行。
 - **性能**：每个 tool call 都 fork 一个子进程。第一版可接受，有性能问题再考虑 persistent `osascript` worker。

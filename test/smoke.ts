@@ -1,4 +1,7 @@
 #!/usr/bin/env bun
+import { $ } from "bun";
+import { existsSync, statSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
@@ -46,8 +49,11 @@ console.log("  tools:", toolNames);
 const expected = [
   "calendar_create_event",
   "calendar_list_events",
+  "ocr_image",
   "reminders_create",
   "reminders_list",
+  "screencapture",
+  "screenshot_ocr",
   "shortcuts_list",
   "shortcuts_run",
   "spotlight_search",
@@ -140,6 +146,60 @@ if ("timedOut" in remRes) {
     remRes.content[0]?.text,
     "reminders_list callable",
   );
+}
+
+console.log("─── ocr_image (qlmanage fixture from README) ───");
+const fixturePath = "/tmp/macos-mcp-smoke-README.png";
+await rm(fixturePath, { force: true });
+await $`qlmanage -t -s 1400 -o /tmp ${import.meta.dir}/../README.md`
+  .quiet()
+  .nothrow();
+const produced = "/tmp/README.md.png";
+if (existsSync(produced)) {
+  await $`mv ${produced} ${fixturePath}`.quiet().nothrow();
+}
+if (existsSync(fixturePath)) {
+  const ocrRes = (await client.callTool(
+    { name: "ocr_image", arguments: { path: fixturePath } },
+    undefined,
+    { timeout: 60000 },
+  )) as ToolCall;
+  const text = ocrRes.content[0]?.text ?? "";
+  console.log(
+    "  result:",
+    text.split("\n").slice(0, 3).join("\n  ") + (text.length > 200 ? "\n  ..." : ""),
+  );
+  assert(!ocrRes.isError, "ocr_image not an error");
+  assert(
+    /macos|mcp|spotlight|tool/i.test(text),
+    "OCR output mentions known keyword from README fixture",
+  );
+  await rm(fixturePath, { force: true });
+} else {
+  warnings++;
+  console.log("  warn — qlmanage failed to generate fixture; skipping OCR assertion");
+}
+
+console.log("─── screencapture fullscreen (warn-only) ───");
+const shotPath = `/tmp/macos-mcp-smoke-shot-${Date.now()}.png`;
+const shotRes = (await client.callTool({
+  name: "screencapture",
+  arguments: { mode: "fullscreen", output: shotPath },
+})) as ToolCall;
+if (shotRes.isError) {
+  warnings++;
+  console.log(
+    "  warn — screencapture failed (Screen Recording permission?):",
+    shotRes.content[0]?.text,
+  );
+} else if (existsSync(shotPath)) {
+  const bytes = statSync(shotPath).size;
+  console.log(`  result: ${(bytes / 1024).toFixed(1)} KB at ${shotPath}`);
+  assert(bytes > 1024, "screenshot file is non-trivial (>1 KB)");
+  await rm(shotPath, { force: true });
+} else {
+  failures++;
+  console.log("  FAIL — screencapture reported success but no file produced");
 }
 
 await client.close();

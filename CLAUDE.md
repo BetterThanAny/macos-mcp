@@ -17,6 +17,12 @@ This is an MCP server that bridges macOS CLI utilities to LLM agents. Bun + Type
 - `inputSchema` is a Zod **raw shape** (object of Zod schemas), not a `z.object(...)`.
 - Tool names are `snake_case`, grouped by prefix: `spotlight_*`, `shortcuts_*`, `calendar_*`, `reminders_*`, ...
 
+### Swift helpers
+- Put stand-alone Swift sources under `src/resources/*.swift`.
+- Prefer compiled binaries (`swiftc -O`) cached in `.cache/` over `swift <file>` at runtime — 5× faster (2 s vs 10 s).
+- Use lazy, mtime-aware compilation (`ensureOcrBin` in `src/tools/screencapture.ts` is the reference). Rebuild only when source is newer than cached binary.
+- `.cache/` is git-ignored; binaries are portable to the same Mac arch only. Don't ship them.
+
 ### JXA / AppleScript tools
 - Prefer **JXA** (`osascript -l JavaScript`) over AppleScript — JS string interpolation is easier to make safe.
 - Use `runJXA(script, { timeoutMs })` from `src/utils/applescript.ts`. **Always set a timeout** for anything going through Apple Events — `CalendarAgent` cold-start can exceed 60 s.
@@ -33,7 +39,7 @@ This is an MCP server that bridges macOS CLI utilities to LLM agents. Bun + Type
 - Don't add Express / HTTP / SSE transports — stdio only.
 - Don't depend on native npm modules or Node-gyp — Bun + shell only.
 - Don't shell out via `exec`/`child_process` — always `Bun.$` or `Bun.spawn`.
-- Don't introduce Swift / Objective-C / Xcode code — the whole point is that this works without them.
+- **Do not** introduce Xcode projects, `.xcodeproj`, or anything requiring an Xcode build. Stand-alone Swift scripts runnable via `swift <file>` or `swiftc -O <file> -o bin` (Command Line Tools only) **are allowed** for APIs unavailable to shell / osascript (e.g. Vision OCR). See `src/resources/ocr.swift` for the pattern: argv-driven, single file, no external deps, compiled lazily to `.cache/` on first use.
 
 ## Bun tips (kept from `bun init`)
 
