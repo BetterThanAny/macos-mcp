@@ -78,7 +78,18 @@ Any MCP client that speaks stdio transport works the same way — point it at `b
 bun run test/smoke.ts
 ```
 
-Spawns the server as a subprocess, lists tools, and exercises Spotlight, Shortcuts, Calendar, and Reminders. Exits non-zero on any hard failure (TCC-permission gaps surface as warnings).
+Spawns the server as a subprocess, lists tools, and exercises Spotlight, Shortcuts, Calendar, Reminders, screencapture, and OCR. Exits non-zero on any hard failure (TCC-permission gaps surface as warnings).
+
+Environment toggles (used by CI):
+
+- `MACOS_MCP_SKIP_AE=1` — skip Calendar / Reminders tests (Apple Events / Automation TCC required)
+- `MACOS_MCP_SKIP_CAPTURE=1` — skip screencapture test (Screen Recording TCC required)
+
+OCR testing uses a `qlmanage` preview of this README as a fixture and doesn't depend on TCC.
+
+## Continuous integration
+
+GitHub Actions runs typecheck + smoke on `macos-latest` with the two skip flags above set. See `.github/workflows/ci.yml`. Local runs exercise the TCC-gated paths as well.
 
 ## Interactive inspection
 

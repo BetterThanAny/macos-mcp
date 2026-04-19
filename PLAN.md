@@ -21,7 +21,7 @@
 | M4 | `screencapture` + `ocr_image` + `screenshot_ocr`（Swift Vision framework） | smoke 用 qlmanage fixture 验证 OCR 识别率 | ✅ |
 | M5 | 增加 `osascript_run`（给进阶用户的通用逃生舱） + 安全白名单 | smoke test + 权限拒绝路径覆盖 | ⏳ |
 | M6 | 打包 `npx macos-mcp` / `brew` formula；发布 npm；README 附 demo gif | `npx macos-mcp` 能直接起 | ⏳ |
-| M7 | GitHub Actions CI（typecheck + smoke test on macOS runner） | PR 上 CI 绿 | ⏳ |
+| M7 | GitHub Actions CI（typecheck + smoke test on macOS runner） | PR 上 CI 绿；`MACOS_MCP_SKIP_AE/CAPTURE=1` 跳过 TCC 门槛测试 | ✅ |
 
 ## Tool roadmap
 

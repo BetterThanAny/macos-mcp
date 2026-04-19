@@ -5,6 +5,9 @@ import { rm } from "node:fs/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
+const skipCapture = process.env.MACOS_MCP_SKIP_CAPTURE === "1";
+const skipAE = process.env.MACOS_MCP_SKIP_AE === "1";
+
 const transport = new StdioClientTransport({
   command: "bun",
   args: ["run", "src/index.ts"],
@@ -104,48 +107,52 @@ async function callWithTimeout(
   ]).catch(() => ({ timedOut: true }) as const);
 }
 
-console.log("─── calendar_list_events (next 1h, warn-only) ───");
-const calRes = await callWithTimeout(
-  "calendar_list_events",
-  {
-    from: new Date().toISOString(),
-    to: new Date(Date.now() + 3600 * 1000).toISOString(),
-    limit: 3,
-  },
-  50000,
-);
-if ("timedOut" in calRes) {
-  warnings++;
-  console.log(
-    "  warn — calendar_list_events timed out (macOS CalendarAgent cold start; expected on first run)",
-  );
+if (skipAE) {
+  console.log("─── calendar_list_events / reminders_list: SKIPPED (MACOS_MCP_SKIP_AE=1) ───");
 } else {
-  console.log(
-    "  result:",
-    calRes.content[0]?.text?.split("\n").slice(0, 3).join("\n  "),
+  console.log("─── calendar_list_events (next 1h, warn-only) ───");
+  const calRes = await callWithTimeout(
+    "calendar_list_events",
+    {
+      from: new Date().toISOString(),
+      to: new Date(Date.now() + 3600 * 1000).toISOString(),
+      limit: 3,
+    },
+    50000,
   );
-  assertOrPermission(
-    !calRes.isError,
-    calRes.content[0]?.text,
-    "calendar_list_events callable",
-  );
-}
+  if ("timedOut" in calRes) {
+    warnings++;
+    console.log(
+      "  warn — calendar_list_events timed out (macOS CalendarAgent cold start; expected on first run)",
+    );
+  } else {
+    console.log(
+      "  result:",
+      calRes.content[0]?.text?.split("\n").slice(0, 3).join("\n  "),
+    );
+    assertOrPermission(
+      !calRes.isError,
+      calRes.content[0]?.text,
+      "calendar_list_events callable",
+    );
+  }
 
-console.log("─── reminders_list (warn-only) ───");
-const remRes = await callWithTimeout("reminders_list", { limit: 5 }, 25000);
-if ("timedOut" in remRes) {
-  warnings++;
-  console.log("  warn — reminders_list timed out");
-} else {
-  console.log(
-    "  result:",
-    remRes.content[0]?.text?.split("\n").slice(0, 3).join("\n  "),
-  );
-  assertOrPermission(
-    !remRes.isError,
-    remRes.content[0]?.text,
-    "reminders_list callable",
-  );
+  console.log("─── reminders_list (warn-only) ───");
+  const remRes = await callWithTimeout("reminders_list", { limit: 5 }, 25000);
+  if ("timedOut" in remRes) {
+    warnings++;
+    console.log("  warn — reminders_list timed out");
+  } else {
+    console.log(
+      "  result:",
+      remRes.content[0]?.text?.split("\n").slice(0, 3).join("\n  "),
+    );
+    assertOrPermission(
+      !remRes.isError,
+      remRes.content[0]?.text,
+      "reminders_list callable",
+    );
+  }
 }
 
 console.log("─── ocr_image (qlmanage fixture from README) ───");
@@ -180,26 +187,35 @@ if (existsSync(fixturePath)) {
   console.log("  warn — qlmanage failed to generate fixture; skipping OCR assertion");
 }
 
-console.log("─── screencapture fullscreen (warn-only) ───");
-const shotPath = `/tmp/macos-mcp-smoke-shot-${Date.now()}.png`;
-const shotRes = (await client.callTool({
-  name: "screencapture",
-  arguments: { mode: "fullscreen", output: shotPath },
-})) as ToolCall;
-if (shotRes.isError) {
-  warnings++;
-  console.log(
-    "  warn — screencapture failed (Screen Recording permission?):",
-    shotRes.content[0]?.text,
-  );
-} else if (existsSync(shotPath)) {
-  const bytes = statSync(shotPath).size;
-  console.log(`  result: ${(bytes / 1024).toFixed(1)} KB at ${shotPath}`);
-  assert(bytes > 1024, "screenshot file is non-trivial (>1 KB)");
-  await rm(shotPath, { force: true });
+if (skipCapture) {
+  console.log("─── screencapture: SKIPPED (MACOS_MCP_SKIP_CAPTURE=1) ───");
 } else {
-  failures++;
-  console.log("  FAIL — screencapture reported success but no file produced");
+  console.log("─── screencapture fullscreen (warn-only) ───");
+  const shotPath = `/tmp/macos-mcp-smoke-shot-${Date.now()}.png`;
+  const shotRes = (await client.callTool({
+    name: "screencapture",
+    arguments: { mode: "fullscreen", output: shotPath },
+  })) as ToolCall;
+  if (shotRes.isError) {
+    warnings++;
+    console.log(
+      "  warn — screencapture failed (Screen Recording permission?):",
+      shotRes.content[0]?.text,
+    );
+  } else if (existsSync(shotPath)) {
+    const bytes = statSync(shotPath).size;
+    console.log(`  result: ${(bytes / 1024).toFixed(1)} KB at ${shotPath}`);
+    if (bytes <= 1024) {
+      warnings++;
+      console.log("  warn — screenshot < 1 KB (likely Screen Recording TCC not granted)");
+    } else {
+      console.log("  ok   — screenshot is non-trivial");
+    }
+    await rm(shotPath, { force: true });
+  } else {
+    failures++;
+    console.log("  FAIL — screencapture reported success but no file produced");
+  }
 }
 
 await client.close();
