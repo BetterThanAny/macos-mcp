@@ -1,18 +1,25 @@
 {
   "name": "macos-mcp",
   "version": "0.1.0",
-  "description": "MCP server exposing native macOS capabilities (Spotlight, Shortcuts, Calendar, Reminders) to LLM agents",
+  "description": "MCP server exposing native macOS capabilities (Spotlight, Shortcuts, Calendar, Reminders, screencapture, Vision OCR, browser tabs, Mail) to LLM agents",
   "module": "src/index.ts",
   "type": "module",
   "private": true,
   "bin": {
     "macos-mcp": "./src/index.ts"
   },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "start": "bun run src/index.ts",
     "dev": "bun --watch src/index.ts",
     "typecheck": "bunx tsc --noEmit",
-    "inspect": "bunx @modelcontextprotocol/inspector bun run src/index.ts"
+    "inspect": "bunx @modelcontextprotocol/inspector bun run src/index.ts",
+    "build": "bun build --compile --minify src/index.ts --outfile dist/macos-mcp",
+    "smoke": "bun run test/smoke.ts"
   },
   "keywords": ["mcp", "macos", "llm", "agent", "model-context-protocol"],
   "devDependencies": {

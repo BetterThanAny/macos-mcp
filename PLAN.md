@@ -20,7 +20,7 @@
 | M3 | 增加 `calendar_*` 与 `reminders_*`（走 JXA `osascript -l JavaScript`） | smoke test 覆盖，超时有友好错误 | ✅ |
 | M4 | `screencapture` + `ocr_image` + `screenshot_ocr`（Swift Vision framework） | smoke 用 qlmanage fixture 验证 OCR 识别率 | ✅ |
 | M5 | 增加 `browser_tabs_list` + `mail_search`；`osascript_run` 逃生舱（带白名单）延后 | smoke 覆盖 2 个新 tool | 🟡（2/3） |
-| M6 | 打包 `npx macos-mcp` / `brew` formula；发布 npm；README 附 demo gif | `npx macos-mcp` 能直接起 | ⏳ |
+| M6 | `bun build --compile` 单 binary（Swift 源 inline）；README 分发/卸载清单 | 62 MB binary 自包含，测试机清 cache 后 OCR 仍能跑；`files` 白名单限制 npm 发包 | ✅ |
 | M7 | GitHub Actions CI（typecheck + smoke test on macOS runner） | PR 上 CI 绿；`MACOS_MCP_SKIP_AE/CAPTURE=1` 跳过 TCC 门槛测试 | ✅ |
 
 ## Tool roadmap

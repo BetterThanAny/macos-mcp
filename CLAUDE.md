@@ -19,9 +19,10 @@ This is an MCP server that bridges macOS CLI utilities to LLM agents. Bun + Type
 
 ### Swift helpers
 - Put stand-alone Swift sources under `src/resources/*.swift`.
-- Prefer compiled binaries (`swiftc -O`) cached in `.cache/` over `swift <file>` at runtime — 5× faster (2 s vs 10 s).
-- Use lazy, mtime-aware compilation (`ensureOcrBin` in `src/tools/screencapture.ts` is the reference). Rebuild only when source is newer than cached binary.
-- `.cache/` is git-ignored; binaries are portable to the same Mac arch only. Don't ship them.
+- **Import them as text via Bun**: `import SRC from "../resources/x.swift" with { type: "text" };`. The ambient type declaration lives in `src/resources/assets.d.ts`. This is what makes `bun build --compile` self-contained — the Swift source is bundled into the binary.
+- Prefer compiled binaries (`swiftc -O`) over `swift <file>` at runtime — 5× faster (2 s vs 10 s).
+- Cache compiled binaries in **`~/Library/Caches/macos-mcp/`**, not a project-local path — npm-global installs live in read-only dirs. Pattern: diff source content, recompile if changed (`ensureOcrBin` in `src/tools/screencapture.ts` is the reference).
+- Binaries are arm64 / x86_64 specific; don't ship them. The source is what's shipped, recompiled on first use.
 
 ### JXA / AppleScript tools
 - Prefer **JXA** (`osascript -l JavaScript`) over AppleScript — JS string interpolation is easier to make safe.

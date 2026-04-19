@@ -7,11 +7,18 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 const skipCapture = process.env.MACOS_MCP_SKIP_CAPTURE === "1";
 const skipAE = process.env.MACOS_MCP_SKIP_AE === "1";
+const binary = process.env.MACOS_MCP_BINARY;
 
-const transport = new StdioClientTransport({
-  command: "bun",
-  args: ["run", "src/index.ts"],
-});
+const transport = new StdioClientTransport(
+  binary
+    ? { command: binary, args: [] }
+    : { command: "bun", args: ["run", "src/index.ts"] },
+);
+console.log(
+  binary
+    ? `\n[smoke] exercising compiled binary: ${binary}\n`
+    : `\n[smoke] exercising TS source via 'bun run'\n`,
+);
 const client = new Client({ name: "smoke", version: "0.1.0" });
 await client.connect(transport);
 

@@ -1,16 +1,15 @@
 import { $ } from "bun";
 import { z } from "zod";
 import { existsSync, statSync } from "node:fs";
-import { mkdir, rm } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import os from "node:os";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { errorContent, runShell, textContent } from "../utils/exec.ts";
+import OCR_SOURCE from "../resources/ocr.swift" with { type: "text" };
 
-const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
-const PROJECT_ROOT = path.resolve(MODULE_DIR, "..", "..");
-const OCR_SOURCE = path.join(PROJECT_ROOT, "src", "resources", "ocr.swift");
-const CACHE_DIR = path.join(PROJECT_ROOT, ".cache");
+const CACHE_DIR = path.join(os.homedir(), "Library", "Caches", "macos-mcp");
+const OCR_SOURCE_PATH = path.join(CACHE_DIR, "ocr.swift");
 const OCR_BIN = path.join(CACHE_DIR, "ocr");
 
 let ensurePromise: Promise<string> | null = null;
@@ -18,19 +17,25 @@ let ensurePromise: Promise<string> | null = null;
 async function ensureOcrBin(): Promise<string> {
   if (ensurePromise) return ensurePromise;
   ensurePromise = (async () => {
-    if (!existsSync(OCR_SOURCE)) {
-      throw new Error(`OCR source missing: ${OCR_SOURCE}`);
-    }
-    const srcMtime = statSync(OCR_SOURCE).mtimeMs;
-    if (existsSync(OCR_BIN) && statSync(OCR_BIN).mtimeMs >= srcMtime) {
-      return OCR_BIN;
-    }
     await mkdir(CACHE_DIR, { recursive: true });
-    const build = await runShell($`swiftc -O ${OCR_SOURCE} -o ${OCR_BIN}`);
-    if (build.exitCode !== 0) {
-      throw new Error(
-        `swiftc failed (exit ${build.exitCode}): ${build.stderr.trim()}`,
-      );
+
+    let sourceMatches = false;
+    if (existsSync(OCR_SOURCE_PATH)) {
+      const currentSrc = await Bun.file(OCR_SOURCE_PATH).text();
+      sourceMatches = currentSrc === OCR_SOURCE;
+    }
+    if (!sourceMatches) {
+      await writeFile(OCR_SOURCE_PATH, OCR_SOURCE);
+    }
+
+    const needCompile = !sourceMatches || !existsSync(OCR_BIN);
+    if (needCompile) {
+      const build = await runShell($`swiftc -O ${OCR_SOURCE_PATH} -o ${OCR_BIN}`);
+      if (build.exitCode !== 0) {
+        throw new Error(
+          `swiftc failed (exit ${build.exitCode}): ${build.stderr.trim()}`,
+        );
+      }
     }
     return OCR_BIN;
   })();
@@ -125,7 +130,7 @@ export function registerScreenCaptureTools(server: McpServer) {
       description:
         "Run OCR (Apple Vision framework) on an image file. " +
         "Returns recognized text line by line. " +
-        "First call on a fresh clone compiles the Swift helper (~4 s); subsequent calls run the cached binary (~2 s).",
+        "First call compiles the Swift helper to ~/Library/Caches/macos-mcp/ocr (~4 s); subsequent calls run the cached binary (~2 s).",
       inputSchema: {
         path: z
           .string()

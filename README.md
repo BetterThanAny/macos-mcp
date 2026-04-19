@@ -42,33 +42,53 @@ The OCR tool is backed by a small Swift program (`src/resources/ocr.swift`) that
 
 ## Requirements
 
-- macOS (tested on macOS 26)
-- [Bun](https://bun.sh) ≥ 1.3
-- Command Line Tools (`xcode-select --install`) — **not** full Xcode
+- macOS 14+ (tested on macOS 26, arm64)
+- Command Line Tools (`xcode-select --install`) — provides `swiftc` for Vision OCR and `osascript` (built-in). **Not** full Xcode.
+- **Bun** ≥ 1.3 — only if you run from source. The compiled binary includes its own Bun runtime.
 
-## Install & run
+## Install — three ways
+
+### A. Single binary (recommended for end users)
+
+Download `macos-mcp` from GitHub Releases and drop it somewhere on your `$PATH`:
+
+```sh
+curl -L -o /usr/local/bin/macos-mcp https://github.com/<owner>/macos-mcp/releases/latest/download/macos-mcp
+chmod +x /usr/local/bin/macos-mcp
+```
+
+The binary is ~62 MB (Bun runtime + TS + inlined Swift OCR source). No Bun install needed. First OCR call will compile the embedded Swift source once into `~/Library/Caches/macos-mcp/ocr` (~4 s).
+
+### B. From source via Bun
+
+```sh
+git clone https://github.com/<owner>/macos-mcp
+cd macos-mcp
+bun install
+bun run src/index.ts    # stdio MCP server
+```
+
+### C. Build the binary yourself
 
 ```sh
 bun install
-bun run src/index.ts    # runs the MCP server on stdio
+bun run build           # writes dist/macos-mcp
+./dist/macos-mcp        # run it
 ```
 
 ## Connect from Claude Code
 
-Add an entry to `~/.claude.json` under `mcpServers`:
+Use the built-in CLI — safer than hand-editing JSON:
 
-```json
-{
-  "mcpServers": {
-    "macos": {
-      "command": "bun",
-      "args": ["run", "/absolute/path/to/macos-mcp/src/index.ts"]
-    }
-  }
-}
+```sh
+# Binary install:
+claude mcp add --scope user macos /usr/local/bin/macos-mcp
+
+# From source:
+claude mcp add --scope user macos bun run /absolute/path/to/macos-mcp/src/index.ts
 ```
 
-Restart Claude Code, then run `/mcp` to confirm the `macos` server is connected.
+Check with `claude mcp list` (should show `✓ Connected`) and `/mcp` inside any Claude Code session.
 
 ## Connect from Cursor / Windsurf / other MCP clients
 
@@ -92,6 +112,29 @@ OCR testing uses a `qlmanage` preview of this README as a fixture and doesn't de
 ## Continuous integration
 
 GitHub Actions runs typecheck + smoke on `macos-latest` with the two skip flags above set. See `.github/workflows/ci.yml`. Local runs exercise the TCC-gated paths as well.
+
+## Uninstall (clean removal)
+
+This project writes to exactly two places on your machine. To remove everything:
+
+```sh
+# 1. Unregister from Claude Code (if you added it there)
+claude mcp remove --scope user macos
+
+# 2. Delete the compiled Swift helper cache
+rm -rf ~/Library/Caches/macos-mcp
+
+# 3. Delete the binary or the source checkout
+rm -f /usr/local/bin/macos-mcp              # if you installed the binary
+rm -rf /path/to/macos-mcp                   # if you cloned from source
+
+# 4. (Optional) revoke the TCC permissions this server asked for
+#    System Settings → Privacy & Security →
+#      Automation  → uncheck Calendar / Reminders / Mail / Safari / Chrome for your launching app
+#      Screen Recording → uncheck your launching app
+```
+
+That's everything. No entries in `~/.config`, no launch daemons, no plists, no network callbacks. Ephemeral screenshots land in `/tmp/macos-mcp-*.png` and are auto-deleted on reboot (and by `screenshot_ocr` by default).
 
 ## Interactive inspection
 

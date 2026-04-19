@@ -33,5 +33,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Finder (MacOS) folder config
 .DS_Store
 
-# Compiled Swift helpers (rebuilt on first use)
+# Compiled Swift helpers (historical; now under ~/Library/Caches/macos-mcp/)
 .cache/
+
+# bun build --compile output
+dist/
