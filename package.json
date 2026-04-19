@@ -1,0 +1,29 @@
+{
+  "name": "macos-mcp",
+  "version": "0.1.0",
+  "description": "MCP server exposing native macOS capabilities (Spotlight, Clipboard, Shortcuts) to LLM agents",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "macos-mcp": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "dev": "bun --watch src/index.ts",
+    "typecheck": "bunx tsc --noEmit",
+    "inspect": "bunx @modelcontextprotocol/inspector bun run src/index.ts"
+  },
+  "keywords": ["mcp", "macos", "llm", "agent", "model-context-protocol"],
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^25.6.0"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.3.6"
+  }
+}

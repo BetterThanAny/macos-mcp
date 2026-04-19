@@ -1,0 +1,48 @@
+# CLAUDE.md — macos-mcp
+
+This is an MCP server that bridges macOS CLI utilities to LLM agents. Bun + TypeScript.
+
+## Project-specific rules
+
+### Architecture
+- **One MCP server, stdio-only.** No HTTP. Clients spawn it as a subprocess.
+- **Tools live under `src/tools/<group>.ts`** and are registered via a `registerXxxTools(server)` function called from `src/index.ts`. New tool groups follow this pattern.
+- **Shell via `Bun.$`.** Always parameter-interpolate user input (`$\`cmd ${arg}\``) — never string-concatenate. Interpolation is safe against shell injection.
+- **Never let the shell throw.** Wrap every shell call in `runShell($\`...\`)` from `src/utils/exec.ts` — it sets `.quiet().nothrow()` and normalises the result.
+- **Tool results**: use `textContent(...)` for success and `errorContent(...)` for errors. Both live in `src/utils/exec.ts`.
+- **Destructive tools** (anything that modifies clipboard, filesystem, Calendar, Shortcuts, Messages) MUST set `annotations: { destructiveHint: true }` in `registerTool`.
+
+### API
+- Use `server.registerTool(name, config, cb)` — **not** the deprecated `server.tool(...)`.
+- `inputSchema` is a Zod **raw shape** (object of Zod schemas), not a `z.object(...)`.
+- Tool names are `snake_case`, grouped by prefix: `spotlight_*`, `clipboard_*`, `shortcuts_*`, `calendar_*`, ...
+
+### Testing
+- After adding/changing a tool, update `test/smoke.ts` and run `bun run test/smoke.ts` — must exit 0.
+- Run `bunx tsc --noEmit` before declaring anything done.
+- For new system-permission tools (TCC-gated: Messages, Mail, Calendar, Reminders, Contacts, Screen Recording), document the first-run authorization flow in the README.
+
+### What NOT to do here
+- Don't add Express / HTTP / SSE transports — stdio only.
+- Don't depend on native npm modules or Node-gyp — Bun + shell only.
+- Don't shell out via `exec`/`child_process` — always `Bun.$` or `Bun.spawn`.
+- Don't introduce Swift / Objective-C / Xcode code — the whole point is that this works without them.
+
+## Bun tips (kept from `bun init`)
+
+- Use `bun <file>` instead of `node <file>`.
+- Use `bun test` instead of jest/vitest.
+- Use `bun install` / `bun add` instead of npm/yarn/pnpm.
+- Use `bunx <pkg>` instead of `npx`.
+- `Bun.$` for shell, `Bun.spawn` for piped processes.
+- `bun:sqlite` if we ever need local persistence.
+- Bun auto-loads `.env`, don't use `dotenv`.
+
+## Handy commands
+
+```sh
+bun run src/index.ts       # run the MCP server on stdio (for manual piping)
+bun run test/smoke.ts      # end-to-end test of all tools
+bun run inspect            # open MCP Inspector in a browser
+bunx tsc --noEmit          # strict typecheck
+```

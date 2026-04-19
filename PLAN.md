@@ -1,0 +1,82 @@
+# PLAN — macos-mcp
+
+## 目标
+
+做一个暴露 **macOS 原生能力**给 LLM agent 的 MCP server。技术栈 Bun + TypeScript + `@modelcontextprotocol/sdk`，底层全部走系统 CLI（`mdfind`、`pbpaste`/`pbcopy`、`shortcuts`、`osascript`、`screencapture`），**不写 Swift、不需要 Xcode**。
+
+### 为什么这个项目
+
+- MCP 2026 年是最热的 AI 基础设施赛道
+- GitHub 官方 MCP server 覆盖 git/GitHub，但 **macOS 原生生态空白**
+- 只用系统 CLI → 零依赖复杂度、容易扩展、容易审计
+
+## 里程碑
+
+| M# | 内容 | 验收命令 | 状态 |
+|----|------|----------|------|
+| M0 | 项目骨架：Bun + TS + MCP SDK + zod | `bun install && bunx tsc --noEmit` 无报错 | ✅ |
+| M1 | 首批 3 类 tool（Spotlight / Clipboard / Shortcuts，共 5 个 tool） | `bun run test/smoke.ts` 5 个 tool 全绿 | ✅ |
+| M2 | 接入 Claude Code + 手动验证 | `/mcp` 列出 `macos`；agent 真正用工具完成一次任务 | ⏳ |
+| M3 | 增加 `calendar_*`（EventKit 走 `osascript` Calendar）与 `reminders_*` | smoke test 覆盖 | ⏳ |
+| M4 | 增加 `screencapture_*`（区域/窗口/全屏截图 → 返回 file path + 可选 OCR） | smoke test 覆盖 | ⏳ |
+| M5 | 增加 `osascript_run`（给进阶用户的通用逃生舱） + 安全白名单 | smoke test + 权限拒绝路径覆盖 | ⏳ |
+| M6 | 打包 `npx macos-mcp` / `brew` formula；发布 npm；README 附 demo gif | `npx macos-mcp` 能直接起 | ⏳ |
+| M7 | GitHub Actions CI（typecheck + smoke test on macOS runner） | PR 上 CI 绿 | ⏳ |
+
+## Tool roadmap
+
+### M1（已完成）
+- [x] `spotlight_search` — `mdfind`，支持 free-text、`-onlyin`、literal metadata query
+- [x] `clipboard_read` / `clipboard_write` — `pbpaste` / `pbcopy`
+- [x] `shortcuts_list` / `shortcuts_run` — `shortcuts` CLI，支持 stdin pipe
+
+### M3
+- [ ] `calendar_list_events(from, to, calendar?)` — `osascript` Calendar.app
+- [ ] `calendar_create_event(title, start, end, calendar?, notes?)`
+- [ ] `reminders_list(listName?)`
+- [ ] `reminders_create(title, listName?, due?)`
+
+### M4
+- [ ] `screencapture(mode, output?)` — 全屏/窗口/区域
+- [ ] `ocr_image(path)` — 基于 macOS Vision framework（通过 `shortcuts` 的「从图像中提取文本」action，或写一段 `swift -e` 内联脚本）
+
+### M5
+- [ ] `osascript_run(script, language?)` — **带白名单**的 AppleScript/JXA 逃生舱
+- [ ] `browser_tabs_list()` — Safari/Chrome 当前标签页
+- [ ] `mail_search(query)` — Mail.app
+
+## 风险 / 已知问题
+
+- **权限**：首次调用 Messages/Mail/Calendar 会触发 TCC 权限弹窗。文档要明确写「首次需要授权」。
+- **macOS 版本漂移**：`shortcuts` CLI 是 macOS 12+，Live Text / Vision 是 macOS 13+。目标 macOS 14+，老系统不支持就清晰报错。
+- **`osascript` 注入**：给 LLM 的 AppleScript 通道必须做白名单或 sandbox。M5 前**不暴露**任意脚本执行。
+- **性能**：每个 tool call 都 fork 一个子进程。第一版可接受，有性能问题再考虑 persistent `osascript` worker。
+
+## 已安装工具
+
+| 工具 | 安装命令 | 时间 | 原因 | 卸载命令 |
+|------|----------|------|------|----------|
+| `@modelcontextprotocol/sdk` | `bun add @modelcontextprotocol/sdk` | 2026-04-19 | MCP 协议实现 | `bun remove @modelcontextprotocol/sdk` |
+| `zod` | `bun add zod` | 2026-04-19 | 输入参数校验 + JSON Schema 生成 | `bun remove zod` |
+| `@types/node` | `bun add -d @types/node` | 2026-04-19 | Node 类型（Bun 生态兼容需要） | `bun remove @types/node` |
+
+（Bun 本身假设系统已装，不重复记录。）
+
+## 测试矩阵
+
+| 场景 | smoke test 覆盖 | 手动验证 |
+|------|-----------------|----------|
+| `tools/list` 返回全部 tool | ✅ | — |
+| Clipboard 读写 round-trip | ✅ | — |
+| Spotlight 搜系统 app | ✅ | — |
+| Shortcuts 列出用户 shortcuts | ✅ | — |
+| Shortcuts 运行带 stdin 的 shortcut | ⏳ | ⏳（需要一个 test shortcut） |
+| Claude Code 真实 agent 调用 | — | ⏳ M2 |
+| 权限拒绝（TCC 弹窗） | — | ⏳ M3 引入敏感 tool 后验证 |
+
+## 参考
+
+- [MCP 规范](https://modelcontextprotocol.io/specification)
+- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
+- [best-of-mcp-servers](https://github.com/tolkonepiu/best-of-mcp-servers)
+- `man mdfind`、`man pbpaste`、`shortcuts --help`
