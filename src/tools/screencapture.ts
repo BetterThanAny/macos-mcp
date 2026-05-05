@@ -1,6 +1,6 @@
 import { $ } from "bun";
 import { z } from "zod";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, realpathSync, statSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
@@ -19,6 +19,18 @@ const SAFE_OUTPUT_ROOTS = Array.from(
     ),
   ),
 ).map((p) => path.resolve(p));
+
+const SAFE_OUTPUT_REAL_ROOTS = Array.from(
+  new Set(
+    SAFE_OUTPUT_ROOTS.flatMap((root) => {
+      try {
+        return [realpathSync(root)];
+      } catch {
+        return [];
+      }
+    }),
+  ),
+);
 
 const MAX_OCR_BYTES = 50 * 1024 * 1024;
 
@@ -44,6 +56,28 @@ function resolveOutputPath(
         `Refusing to write ${abs}. ` +
         `Output paths are restricted to temp directories (${SAFE_OUTPUT_ROOTS.join(", ")}) ` +
         `so a prompt-injected tool call cannot overwrite user data.`,
+    };
+  }
+  const parent = path.dirname(abs);
+  let parentReal: string;
+  try {
+    parentReal = realpathSync(parent);
+  } catch (e) {
+    return {
+      error:
+        `Refusing to write ${abs}. ` +
+        `Could not resolve parent directory ${parent}: ${e instanceof Error ? e.message : String(e)}`,
+    };
+  }
+  const parentInSafeRoot = SAFE_OUTPUT_REAL_ROOTS.some(
+    (root) => parentReal === root || parentReal.startsWith(root + path.sep),
+  );
+  if (!parentInSafeRoot) {
+    return {
+      error:
+        `Refusing to write ${abs}. ` +
+        `Resolved parent directory ${parentReal} is outside temp directories ` +
+        `(${SAFE_OUTPUT_ROOTS.join(", ")}), so symlinked temp paths cannot overwrite user data.`,
     };
   }
   if (existsSync(abs)) {
@@ -82,7 +116,10 @@ async function ensureOcrBin(): Promise<string> {
       }
     }
     return OCR_BIN;
-  })();
+  })().catch((e) => {
+    ensurePromise = null;
+    throw e;
+  });
   return ensurePromise;
 }
 

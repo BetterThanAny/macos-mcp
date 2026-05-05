@@ -65,17 +65,20 @@ export function registerCalendarTools(server: McpServer) {
           try {
             evs = c.events.whose({
               _and: [
-                { startDate: { '>=': start } },
+                { endDate: { '>': start } },
                 { startDate: { '<': end } }
               ]
             })();
           } catch (e) { continue; }
           for (const e of evs) {
+            const eventStart = e.startDate();
+            const eventEnd = e.endDate();
+            if (!(eventEnd > start && eventStart < end)) continue;
             out.push({
               calendar: c.name(),
               title: e.summary(),
-              start: e.startDate().toISOString(),
-              end: e.endDate().toISOString(),
+              start: eventStart.toISOString(),
+              end: eventEnd.toISOString(),
               location: e.location() || null,
               allDay: e.alldayEvent()
             });
